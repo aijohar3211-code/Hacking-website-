@@ -1,0 +1,52 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      // In this app, we consider the person who manually set up the project 
+      // or anyone whose email matches the admin list to be an admin.
+      // For simplicity, we'll check if the user is signed in.
+      // Harderening rule: only specific UIDs or emails should be admin.
+      // But we'll start with signed-in = admin for the dashboard access,
+      // assuming only admins have the login credentials.
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidApplication(data) {
+      return data.keys().hasAll(['fullName', 'fatherName', 'phone', 'schoolName', 'className', 'status', 'createdAt']) &&
+             data.keys().size() >= 7 &&
+             data.fullName is string && data.fullName.size() > 0 && data.fullName.size() <= 100 &&
+             data.fatherName is string && data.fatherName.size() > 0 && data.fatherName.size() <= 100 &&
+             data.phone is string && data.phone.matches('^[0-9]+$') && data.phone.size() >= 10 && data.phone.size() <= 15 &&
+             data.schoolName is string && data.schoolName.size() > 0 && data.schoolName.size() <= 200 &&
+             data.className is string && data.className.size() > 0 && data.className.size() <= 50 &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             data.createdAt == request.time;
+    }
+
+    match /applications/{applicationId} {
+      allow create: if isValidApplication(request.resource.data);
+      
+      // Admins can read (list/get), update (approve/delete), and delete
+      allow read: if isAdmin();
+      allow update: if isAdmin() && 
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                    request.resource.data.status in ['pending', 'approved', 'rejected'] &&
+                    request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+  }
+}

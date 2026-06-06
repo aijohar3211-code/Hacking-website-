@@ -1,0 +1,26 @@
+{
+  "entities": {
+    "Application": {
+      "title": "Student Application",
+      "description": "Information provided by a student for the laptop scheme.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string", "description": "Full Name of the student" },
+        "fatherName": { "type": "string", "description": "Father's Name of the student" },
+        "phone": { "type": "string", "description": "Phone number (numeric string)" },
+        "schoolName": { "type": "string", "description": "School or College Name" },
+        "className": { "type": "string", "description": "Class or Grade" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"], "description": "Application status" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "fatherName", "phone", "schoolName", "className", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/applications/{applicationId}": {
+      "schema": "Application",
+      "description": "Collection of student applications."
+    }
+  }
+}
